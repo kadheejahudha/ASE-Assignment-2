@@ -1,0 +1,61 @@
+-- Constraint 1: Treatment duration must be positive
+
+context TreatmentCourse
+inv PositiveDuration:
+    self.expectedDuration > 0
+
+-- Constraint 2: Estimated cost cannot be negative
+
+context TreatmentCourse
+inv NonNegativeEstimatedCost:
+    self.estimatedCost >= 0   
+
+-- Constraint 3: A treatment course must contain treatment items
+
+context TreatmentCourse
+inv AtLeastOneTreatmentItem:
+    self.treatmentItems->notEmpty()   
+
+-- Constraint 4: Payment requires patient approval
+
+context LHMSystem::processPayment(payment : Payment, course : TreatmentCourse)
+pre PatientApprovalRequired:
+    course.patientApproved = true   
+
+-- Constraint 5: Suspended or cancelled courses cannot be completed
+
+context TreatmentCourse::completeTreatmentCourse()
+pre ValidCourseStatus:
+    self.status <> CourseStatus::SUSPENDED and
+    self.status <> CourseStatus::CANCELLED   
+
+ -- Constraint 6: A completed course must have a completion date
+
+context TreatmentCourse
+inv CompletedCourseHasDate:
+    self.status = CourseStatus::COMPLETED
+    implies self.completionDate <> null  
+
+-- Constraint 7: Successful payment must match the final treatment cost
+
+context LHMSystem::processPayment(payment : Payment, course : TreatmentCourse)
+post CorrectPaymentAmount:
+    payment.amount = course.finalCost  
+
+-- Constraint 8: Medication quantity must be positive
+
+context Medication
+inv PositiveQuantity:
+    self.quantity > 0  
+
+-- Constraint 9: Treatment item cost cannot be negative
+
+context TreatmentItem
+inv NonNegativeItemCost:
+    self.itemCost >= 0
+
+-- Constraint 10: Every patient must have one medical record
+
+context Patient
+inv OneMedicalRecord:
+    not self.medicalRecord.oclIsUndefined()
